@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CareerCraft</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#08080f;color:#eee;font-family:sans-serif}
+.sidebar{width:260px;background:#0d0d1a;height:100vh;position:fixed;padding:18px;overflow:auto}
+.brand{font-weight:800;font-size:23px}.brand b{color:#a78bfa}
+.nav-link{border:0;background:none;text-align:left;padding:11px;border-radius:12px;color:#ccc;display:block;width:100%}
+.nav-link.active{background:#2a2a4a;color:#fff}
+.main{margin-left:260px;padding:18px}
+.page{display:none}.page.active{display:block}
+.card2{background:#15152a;border:1px solid #2a2a4a;border-radius:16px;padding:18px}
+.btn-p{background:linear-gradient(90deg,#7c5cff,#22d3ee);color:#fff;border:0;border-radius:10px;padding:9px 15px;font-weight:700}
+.btn-d{background:#2a2a4a;color:#fff;border:0;border-radius:10px;padding:9px 15px}
+.inp{background:#08080f;border:1px solid #333;color:#fff;border-radius:10px;padding:10px;width:100%}
+.tag{background:#2a2a4a;padding:5px 10px;border-radius:20px;display:inline-block;margin:2px}
+#artCanvas{width:100%;height:80vh;background:#0a0a12;border:2px solid #333;border-radius:12px;display:block;touch-action:none}
+.gamebox{background:#08080f;border:1px solid #333;border-radius:12px;padding:14px;text-align:center;min-height:110px}
+.opt input{display:none}.opt span{display:block;background:#222240;border-radius:12px;padding:12px;cursor:pointer}
+.opt input:checked+span{background:#3b2f6b}
+.bar{height:8px;background:#333;border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:#7c5cff}
+#blast{position:fixed;inset:0;background:rgba(255,0,0,.85);display:none;z-index:9999;place-items:center;text-align:center}
+#spark{position:fixed;inset:0;pointer-events:none;display:none;z-index:9998}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;animation:fall 2s linear infinite}
+@keyframes fall{to{transform:translateY(100vh);opacity:0}}
+#examScreen{position:fixed;inset:0;background:#08080f;z-index:10000;display:none;overflow:auto;padding:16px}
+#myVideo{width:100%;background:#000;border-radius:12px}
+@media(max-width:800px){.sidebar{position:static;width:100%;height:auto}.main{margin:0}}
+</style>
+</head>
+<body>
+<div id="blast"><div><h1>GAME OVER!</h1></div></div>
+<div id="spark"></div>
+<div id="fireBox" style="position:fixed;inset:0;background:#000;z-index:20000;display:none">
+<canvas id="fireCanvas" style="width:100%;height:100%;display:block"></canvas>
+<div style="position:fixed;top:14px;left:14px;color:#fff"><b>Sky Shot - enga click pannalum vedikkum!</b></div>
+<div style="position:fixed;top:14px;right:14px;display:flex;gap:8px">
+<button class="btn-d" id="soundBtn" onclick="toggleFireSound(event)">Sound ON</button>
+<button class="btn-p" style="background:#ef4444" onclick="closeFireworks(event)">Close</button>
+</div>
+</div>
+
+<div id="examScreen">
+<h3>Knowledge Check - Full Screen</h3>
+<p style="color:#facc15">ESC / Tab maathina Interview END!</p>
+<div id="phoneWarn" style="display:none;background:#7f1d1d;padding:12px;border-radius:12px"><b>WARNING - Phone theriyudhu!</b></div>
+<div class="row g-2 mt-2">
+<div class="col-md-4">
+<video id="examVideo" autoplay muted playsinline style="width:100%;background:#000;border-radius:12px"></video>
+<div><span id="examTimer">00:00</span> | <span id="phoneStatus"></span></div>
+</div>
+<div class="col-md-8"><div class="card2">
+<div class="gamebox" id="interQ"></div>
+<div>Q <span id="interQNo">1</span>/<span id="interQTotal">12</span> Score <span id="interScore">0</span></div>
+<label class="opt mt-2"><input type="radio" name="ansMode" onchange="setAnswerMode('type')"><span>TYPE</span></label>
+<label class="opt mt-1"><input type="radio" name="ansMode" onchange="setAnswerMode('speak')"><span>SPEAK</span></label>
+<div id="modeMsg" style="color:#facc15">Select pannu!</div>
+<textarea id="interAns" class="inp mt-2" rows="3" disabled></textarea>
+<button id="micBtn" class="btn-p w-100 mt-2" style="display:none;background:#ef4444" onclick="startListening()">Mic On</button>
+<div class="d-flex gap-2 mt-2">
+<button class="btn-p flex-fill" onclick="nextInterviewQ()">Next</button>
+<button class="btn-p flex-fill" style="background:#16a34a" onclick="submitInterview()">SUBMIT</button>
+</div>
+</div></div>
+</div>
+</div>
+
+<div class="sidebar">
+<div class="brand">career<b>craft</b></div>
+<button class="nav-link active" data-p="home" onclick="showPage('home')">Overview</button>
+<button class="nav-link" data-p="resume" onclick="showPage('resume')">Resume + AI</button>
+<button class="nav-link" data-p="career" onclick="showPage('career')">Career AI</button>
+<button class="nav-link" data-p="portfolio" onclick="showPage('portfolio')">Portfolio</button>
+<button class="nav-link" data-p="games" onclick="showPage('games')">10 Games</button>
+<button class="nav-link" data-p="interview" onclick="showPage('interview')">Mock Interview</button>
+<button class="nav-link" data-p="history" onclick="showPage('history')">History</button>
+<button class="nav-link" data-p="art" onclick="showPage('art')">Creative + Sky Shot</button>
+<div class="card2 mt-3"><b>Total: <span id="totalScore">0</span></b><br>
+<button class="btn-d mt-2" onclick="clearAll()">Clear All</button></div>
+</div>
+
+<div class="main">
+<div class="card2"><span id="dailyQuote"></span>
+<button class="btn-p" onclick="newQuote()">New Quote</button></div>
+<p class="mt-2"><b>Workspace: <span id="crumb">home</span></b></p>
+
+<section class="page active" id="page-home">
+<h1>Make room for <span style="color:#a78bfa">what's next.</span></h1>
+<div class="row g-2">
+<div class="col-md-4"><div class="card2"><h4>Resume</h4><button class="btn-p" onclick="showPage('resume')">Open</button></div></div>
+<div class="col-md-4"><div class="card2"><h4>Portfolio Link</h4><button class="btn-p" onclick="showPage('portfolio')">Open</button></div></div>
+<div class="col-md-4"><div class="card2"><h4>Drawing + Sky Shot</h4><button class="btn-p" onclick="showPage('art')">Open</button></div></div>
+<div class="col-md-4"><div class="card2"><h4>Games Score: <span id="statGame">0</span></h4><button class="btn-p" onclick="showPage('games')">Play</button></div></div>
+<div class="col-md-4"><div class="card2"><h4>Interviews: <span id="statInter">0</span></h4><button class="btn-p" onclick="showPage('interview')">Start</button></div></div>
+<div class="col-md-4"><div class="card2"><h4>Career AI</h4><button class="btn-p" onclick="showPage('career')">Open</button></div></div>
+</div>
+</section>
+
+<section class="page" id="page-resume">
+<h1>Resume AI</h1>
+<div class="row g-2">
+<div class="col-md-5">
+<div class="card2"><b>STEP 1 - Upload + Photo</b>
+<input type="file" id="resumeFile" class="inp mt-2" accept=".txt">
+<textarea id="resumeText" class="inp mt-2" rows="6" placeholder="First line peru, apram Tanglish details"></textarea>
+<input type="file" id="resumePhoto" class="inp mt-2" accept="image/*">
+<button class="btn-p mt-2 w-100" onclick="buildResume()">Neat-a Kaatu</button></div>
+
+<div class="card2 mt-2"><b>STEP 2 - Add / Change</b>
+<p id="resumeLock" style="color:#aaa">First upload pannu</p>
+<div id="resumeChangeBox" style="display:none">
+<select id="changeType" class="inp">
+<option>Skill</option><option>Project</option><option>Experience</option>
+<option>Education</option><option>Achievement</option><option>Summary</option>
+</select>
+<textarea id="changeAsk" class="inp mt-2" rows="3" placeholder="python kathukiten, website pannen"></textarea>
+<button class="btn-p mt-2 w-100" onclick="askResumeChange()">Add Panni Kaatu</button>
+</div></div>
+
+<div class="card2 mt-2"><b>STEP 3 - ATS</b>
+<button class="btn-p mt-2 w-100" style="background:#16a34a" onclick="scanATS()">ATS Scan</button>
+<div id="atsBox" class="mt-2"></div></div>
+</div>
+
+<div class="col-md-7"><div class="card2">
+<b>Alignment:</b>
+<button class="btn-d" onclick="setResumeAlign('left')">Left</button>
+<button class="btn-d" onclick="setResumeAlign('center')">Center</button>
+<button class="btn-d" onclick="setResumeAlign('right')">Right</button>
+<small> Photo click = shift</small>
+<div id="resumePreview" style="background:#fff;color:#111;border-radius:14px;padding:24px;margin-top:12px;min-height:420px">
+<div id="photoWrap" style="text-align:center">
+<img id="resumePhotoImg" onclick="shiftPhoto()" style="width:110px;height:110px;object-fit:cover;border-radius:50%;display:none;cursor:pointer">
+</div>
+<h2 id="rpName" style="text-align:center">Your Name</h2>
+<p id="rpBody" style="white-space:pre-wrap">Upload panna inge varum...</p>
+<div id="rpAdded"></div>
+</div>
+<button class="btn-p mt-2" onclick="genResume()">Download Resume</button>
+</div></div>
+</div>
+</section>
+
+<section class="page" id="page-career">
+<h1>Career AI</h1>
+<div class="card2">
+<div class="row g-2" id="interestBox">
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="frontend"><span>Web</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="design"><span>Design</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="data"><span>Data</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="ai"><span>AI</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="business"><span>Marketing</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="security"><span>Security</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="backend"><span>Backend</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="mobile"><span>Mobile</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="content"><span>Content</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="teacher"><span>Teaching</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="finance"><span>Finance</span></label>
+<label class="col-6 col-md-4 opt"><input type="checkbox" value="hr"><span>HR</span></label>
+</div>
+<input id="mySkills" class="inp mt-3" placeholder="html, css, python">
+<button class="btn-p mt-3 w-100" onclick="realCareer()">Paaru</button>
+</div>
+<div id="careerResults" class="mt-2"></div>
+</section>
+
+<section class="page" id="page-portfolio">
+<h1>Portfolio</h1>
+<div id="portFormBox" class="card2 d-flex flex-column gap-2">
+<b>Tanglish ok, result English-la varum</b>
+<input id="portName" class="inp" placeholder="Peru">
+<input id="portHeadline" class="inp" placeholder="naan frontend developer aaganum">
+<textarea id="portAbout" class="inp" placeholder="Unna pathi"></textarea>
+<input id="portSkills" class="inp" placeholder="html, css">
+<textarea id="portProjects" class="inp" placeholder="Projects, ovvoru line onnu"></textarea>
+<input id="portEmail" class="inp" placeholder="Email">
+<button class="btn-p" style="padding:13px" onclick="generatePortfolio()">Generate Portfolio</button>
+</div>
+<div id="portResultBox" style="display:none" class="mt-3">
+<div class="card2" id="portfolioPreview">
+<h2 id="pvName"></h2><h5 id="pvHeadline" style="color:#a78bfa"></h5>
+<p id="pvAbout"></p><b>SKILLS</b><div id="pvSkills"></div>
+<b>PROJECTS</b><div id="pvProjects"></div>
+<div id="pvEmail" class="mt-2 p-2" style="background:#08080f;border-radius:10px"></div>
+</div>
+<div class="d-flex gap-2 mt-2 flex-wrap">
+<button class="btn-p" onclick="downloadPortfolio()">Download</button>
+<button class="btn-p" style="background:#16a34a" onclick="copyLiveLink()">Copy Share Link</button>
+<button class="btn-d" onclick="backToPortForm()">Edit</button>
+</div>
+<div class="card2 mt-2"><b>Share Link:</b><br>
+<a id="liveLink" target="_blank" style="color:#22d3ee;word-break:break-all"></a>
+</div>
+</div>
+</section>
+
+<section class="page" id="page-games">
+<h1>Games</h1><div class="row g-2" id="gamesHub"></div>
+</section>
+
+<section class="page" id="page-gamedetail">
+<button class="btn-d" onclick="showPage('games')">Back</button>
+<h2 id="gameTitle"></h2>
+<div>Score <span id="curScore">0</span> | High <span id="curHigh">0</span> | Q <span id="curQ">0</span></div>
+<div class="card2 mt-2">
+<div class="gamebox" id="gameArea" style="min-height:180px;font-size:20px">Press Start</div>
+<div id="gameControls" class="mt-2"></div><div id="gameMsg"></div>
+<div class="d-flex gap-2 mt-2">
+<button class="btn-p flex-fill" onclick="startCurrentGame()">Start / Next</button>
+<button class="btn-d flex-fill" onclick="resetCurrentGame()">Restart</button>
+</div></div>
+</section>
+
+<section class="page" id="page-interview">
+<h1>Mock Interview</h1>
+<div class="row g-2">
+<div class="col-md-6"><div class="card2">
+<input type="file" id="interResume" class="inp" accept=".txt">
+<textarea id="interResumeText" class="inp mt-2" rows="3"></textarea>
+<input id="interName" class="inp mt-2" placeholder="Your Name">
+<textarea id="interJD" class="inp mt-2" rows="3" placeholder="JD / Role"></textarea>
+<button class="btn-p mt-2" onclick="prepareInterview()">Prepare</button>
+<div id="interPrep"></div>
+<div id="knowledgeBtnBox" style="display:none">
+<button class="btn-p w-100 mt-2" style="background:#16a34a;padding:14px" onclick="startKnowledgeCheck()">Knowledge Check</button>
+</div>
+</div></div>
+<div class="col-md-6"><div class="card2">
+<video id="myVideo" autoplay muted playsinline></video>
+<button class="btn-p w-100 mt-2" onclick="askMedia()">Allow Camera + Mic</button>
+<div id="certBox" class="mt-2"></div>
+</div></div>
+</div>
+</section>
+
+<section class="page" id="page-history">
+<h1>History</h1>
+<button class="btn-d" onclick="clearHistory()">Clear</button>
+<div id="historyList" class="mt-2"></div>
+<div id="videoHistory" class="mt-2"></div>
+</section>
+
+<section class="page" id="page-art">
+<h1>Creative Studio</h1>
+<div class="card2">
+<div class="row g-2">
+<div class="col-md-3"><label>10 Varieties</label>
+<select id="artStyle" class="inp" onchange="drawPattern()">
+<option value="single">1 Single</option>
+<option value="mirror2">2 Mirror 2</option>
+<option value="mirror4">3 Mirror 4</option>
+<option value="mirror6">4 Mirror 6</option>
+<option value="mirror8" selected>5 Mirror 8</option>
+<option value="mirror12">6 Mirror 12</option>
+<option value="kaleido">7 Kaleidoscope</option>
+<option value="rangoli">8 Rangoli</option>
+<option value="mandala">9 Mandala</option>
+<option value="flower">10 Flower</option>
+</select></div>
+<div class="col-md-2"><label>Colour</label>
+<input type="color" id="artColor" value="#a78bfa" class="inp"></div>
+<div class="col-md-2"><label>Brush</label>
+<input type="range" id="artSize" min="2" max="30" value="4" class="form-range"></div>
+<div class="col-md-5 d-flex align-items-end gap-1 flex-wrap">
+<button class="btn-d" onclick="undoArt()">Undo</button>
+<button class="btn-d" onclick="redoArt()">Redo</button>
+<button class="btn-d" id="eraserBtn" onclick="toggleEraser()">Eraser</button>
+<button class="btn-p" onclick="recolorAll()">Colour Maathu</button>
+</div>
+</div>
+<canvas id="artCanvas" class="mt-2"></canvas>
+<div class="d-flex gap-2 mt-2 flex-wrap">
+<button class="btn-p" onclick="drawPattern()">Auto Pattern</button>
+<button class="btn-d" onclick="clearCanvas()">Clear</button>
+<button class="btn-p" onclick="downloadArt()">Download</button>
+<button class="btn-p" style="background:#ef4444;font-size:17px" onclick="openFireworks()">Sky Shot!</button>
+</div>
+</div>
+</section>
+</div>
+
+<div id="toast" style="position:fixed;bottom:20px;right:20px;background:#fff;color:#111;padding:12px;display:none;z-index:30000;font-weight:700"></div>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2/dist/coco-ssd.min.js"></script>
+<script>
+function $(id){return document.getElementById(id);}
+function el(tag,text,cls){
+  var e=document.createElement(tag);
+  if(text)e.textContent=text;
+  if(cls)e.className=cls;
+  return e;
+}
+var QUOTES=["Small steps every day.","Keep going.","Dream big, start small.","Every expert was a beginner."];
+function newQuote(){$('dailyQuote').textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];}
+newQuote();
+
+function showPage(p){
+  document.querySelectorAll('.page').forEach(function(e){e.classList.remove('active');});
+  $('page-'+p).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(function(b){
+    b.classList.toggle('active',b.dataset.p===p);
+  });
+  $('crumb').textContent=p;
+  window.scrollTo(0,0);
+  if(p==='art')setTimeout(initCanvas,80);
+  if(p==='history'){renderHistory();renderVideoHistory();}
+}
+function toast(m){
+  var t=$('toast');t.textContent=m;t.style.display='block';
+  setTimeout(function(){t.style.display='none';},2800);
+}
+function addHistory(type,detail,score){
+  var h=JSON.parse(localStorage.getItem('cc_history')||'[]');
+  h.unshift({type:type,detail:detail,score:score,date:new Date().toLocaleString()});
+  localStorage.setItem('cc_history',JSON.stringify(h.slice(0,50)));
+}
+function renderHistory(){
+  var h=JSON.parse(localStorage.getItem('cc_history')||'[]');
+  var box=$('historyList');box.textContent='';
+  if(!h.length){box.textContent='Innum history illa.';}
+  h.forEach(function(x){
+    var d=el('div',x.type+' - '+x.detail+' | '+x.date+' | '+x.score,'card2 mt-2');
+    box.appendChild(d);
+  });
+  $('statInter').textContent=h.filter(function(x){return x.type==='Mock Interview';}).length;
+}
+function clearHistory(){
+  localStorage.removeItem('cc_history');
+  localStorage.removeItem('cc_videos');
+  indexedDB.deleteDatabase('CareerCraftDB');
+  renderHistory();renderVideoHistory();
+}
+function tanglishToEnglish(txt){
+  if(!txt)return '';
+  var t=' '+txt+' ';
+  var map=[
+    [/ naan /gi,' I '],
+    [/ enakku theriyum /gi,' I am proficient in '],
+    [/ theriyum /gi,' proficient '],
+    [/ pannen /gi,' completed '],
+    [/ vanginen /gi,' secured '],
+    [/ kathukiten /gi,' learned '],
+    [/ aaganum /gi,' aspiring to become '],
+    [/ pudikum /gi,' interested in '],
+    [/ enakku /gi,' I have '],
+    [/ oru /gi,' a '],
+    [/website pannen/gi,'built a website'],
+    [/project pannen/gi,'completed a project'],
+    [/ padikuren /gi,' currently studying ']
+  ];
+  map.forEach(function(m){t=t.replace(m[0],m[1]);});
+  t=t.trim().replace(/\s+/g,' ');
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+
+/* RESUME */
+var resumeUploaded=false,savedResume='',photoPos='center',addedItems=[];
+$('resumeFile').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){$('resumeText').value=String(r.result).slice(0,4000);};
+  r.readAsText(f);
+});
+$('resumePhoto').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  $('resumePhotoImg').src=URL.createObjectURL(f);
+  $('resumePhotoImg').style.display='inline-block';
+});
+function shiftPhoto(){
+  photoPos=photoPos==='center'?'left':photoPos==='left'?'right':'center';
+  $('photoWrap').style.textAlign=photoPos;
+  toast('Photo '+photoPos);
+}
+function setResumeAlign(a){
+  $('resumePreview').style.textAlign=a;
+  $('rpName').style.textAlign=a;
+  photoPos=a;$('photoWrap').style.textAlign=a;
+}
+function buildResume(){
+  var txt=$('resumeText').value.trim();
+  if(!txt)return toast('Details kodu!');
+  savedResume=txt;resumeUploaded=true;addedItems=[];
+  $('rpAdded').textContent='';
+  $('rpName').textContent=txt.split('\n')[0].slice(0,40);
+  $('rpBody').textContent=tanglishToEnglish(txt);
+  $('resumeLock').style.display='none';
+  $('resumeChangeBox').style.display='block';
+  $('atsBox').textContent='ATS scan pannala.';
+  toast('Resume ready!');
+}
+function askResumeChange(){
+  if(!resumeUploaded)return toast('First upload!');
+  var q=$('changeAsk').value.trim();
+  if(!q)return toast('Enna add pannanum?');
+  addedItems.push({type:$('changeType').value,text:tanglishToEnglish(q)});
+  var box=$('rpAdded');box.textContent='';
+  addedItems.forEach(function(x){
+    box.appendChild(document.createElement('hr'));
+    box.appendChild(el('b',x.type.toUpperCase()));
+    box.appendChild(el('p','- '+x.text));
+  });
+  $('changeAsk').value='';
+  toast('Add aayiduchu');
+}
+function scanATS(){
+  if(!resumeUploaded)return toast('First upload!');
+  $('atsBox').textContent='Scanning...';
+  setTimeout(function(){
+    var all=(savedResume+' '+addedItems.map(function(x){return x.text;}).join(' ')).toLowerCase();
+    var score=25,tips=[];
+    if(/html|css|python|javascript|skill|excel/.test(all))score+=20;else tips.push('Skills add pannu');
+    if(all.indexOf('project')>=0)score+=20;else tips.push('Project add pannu');
+    if(/college|education|degree|school/.test(all))score+=15;else tips.push('Education add pannu');
+    if(all.indexOf('@')>=0)score+=10;else tips.push('Email add pannu');
+    if(all.length>250)score+=10;
+    if(score>100)score=100;
+    $('atsBox').textContent='ATS Score: '+score+'/100  '+(tips.join(', ')||'Ellam iruku');
+    addHistory('ATS','Score '+score,score);
+  },1200);
+}
+function genResume(){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([$('resumePreview').innerText],{type:'text/plain'}));
+  a.download='Resume.txt';a.click();
+}
+
+/* CAREER */
+var CAREERS={
+frontend:{t:'Frontend',need:['html','css','javascript','react'],next:'HTML, CSS, JS, React'},
+design:{t:'UI UX',need:['figma','canva','design','photoshop'],next:'Figma practice'},
+data:{t:'Data Analyst',need:['excel','sql','python','power bi'],next:'Excel and SQL'},
+ai:{t:'AI',need:['python','ai','machine learning','prompt'],next:'Python and AI'},
+business:{t:'Marketing',need:['marketing','communication','social media','seo'],next:'Grow a page'},
+security:{t:'Security',need:['networking','security','linux','python'],next:'Linux'},
+backend:{t:'Backend',need:['python','node','sql','api'],next:'API project'},
+mobile:{t:'Mobile',need:['flutter','dart','java','react native'],next:'Flutter'},
+content:{t:'Content',need:['video editing','communication','storytelling','canva'],next:'2 videos'},
+teacher:{t:'Teacher',need:['communication','teaching','presentation','patience'],next:'5 min video'},
+finance:{t:'Finance',need:['excel','tally','accounts','communication'],next:'Tally'},
+hr:{t:'HR',need:['communication','hr','recruitment','people'],next:'Interview practice'}
+};
+function realCareer(){
+  var my=$('mySkills').value.toLowerCase();
+  if(!my.trim())return toast('Skills kodu');
+  var list=my.split(',').map(function(s){return s.trim();});
+  var keys=[];
+  document.querySelectorAll('#interestBox input:checked').forEach(function(i){keys.push(i.value);});
+  if(!keys.length)keys=Object.keys(CAREERS);
+  var res=keys.map(function(k){
+    var c=CAREERS[k];
+    var m=c.need.filter(function(n){
+      return list.some(function(x){return x.indexOf(n)>=0||n.indexOf(x)>=0;});
+    });
+    return {c:c,m:m,miss:c.need.filter(function(n){return m.indexOf(n)<0;}),
+      pct:Math.round(m.length/c.need.length*100)};
+  }).sort(function(a,b){return b.pct-a.pct;});
+  var box=$('careerResults');box.textContent='';
+  res.forEach(function(r){
+    var d=el('div','','card2 mt-2');
+    d.appendChild(el('b',r.c.t+' - '+r.pct+'%'));
+    d.appendChild(el('div','Covered: '+(r.m.join(', ')||'0')));
+    d.appendChild(el('div','Improve: '+(r.miss.join(', ')||'Ellam iruku')));
+    d.appendChild(el('div','Next: '+r.c.next));
+    box.appendChild(d);
+  });
+}
+
+/* PORTFOLIO */
+var portfolioLiveUrl='';
+function generatePortfolio(){
+  if(!$('portName').value.trim())return toast('Peru kodu');
+  $('pvName').textContent=$('portName').value;
+  $('pvHeadline').textContent=tanglishToEnglish($('portHeadline').value)||'Aspiring Professional';
+  $('pvAbout').textContent=tanglishToEnglish($('portAbout').value);
+  var sk=$('pvSkills');sk.textContent='';
+  $('portSkills').value.split(',').filter(Boolean).forEach(function(x){
+    sk.appendChild(el('span',x.trim(),'tag'));
+  });
+  var pr=$('pvProjects');pr.textContent='';
+  $('portProjects').value.split('\n').filter(Boolean).forEach(function(x){
+    pr.appendChild(el('div','- '+tanglishToEnglish(x)));
+  });
+  $('pvEmail').textContent=$('portEmail').value||'Lets connect';
+  $('portFormBox').style.display='none';
+  $('portResultBox').style.display='block';
+  var data={
+    n:$('portName').value,
+    h:$('pvHeadline').textContent,
+    a:$('pvAbout').textContent,
+    s:$('portSkills').value,
+    p:$('portProjects').value.split('\n').filter(Boolean).map(tanglishToEnglish),
+    e:$('portEmail').value
+  };
+  var enc=btoa(unescape(encodeURIComponent(JSON.stringify(data))))
+    .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  portfolioLiveUrl=location.origin+location.pathname+'#portfolio='+enc;
+  $('liveLink').href=portfolioLiveUrl;
+  $('liveLink').textContent=portfolioLiveUrl;
+  toast(location.protocol==='file:'?'Netlify upload panna link ellarukum work aagum':'Link ready');
+  addHistory('Portfolio',data.n,10);
+}
+function downloadPortfolio(){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([$('portfolioPreview').innerText],{type:'text/plain'}));
+  a.download='My-Portfolio.txt';a.click();
+}
+function copyLiveLink(){
+  navigator.clipboard.writeText(portfolioLiveUrl);
+  toast('Link copy aayiduchu');
+}
+function backToPortForm(){
+  $('portResultBox').style.display='none';
+  $('portFormBox').style.display='flex';
+}
+/* GAMES - 1 question = 1 time score */
+var GAMES=[
+{id:1,n:'Pattern'},{id:2,n:'Reaction'},{id:3,n:'Scramble'},
+{id:4,n:'Maths'},{id:5,n:'Colour Word'},{id:6,n:'Guess Number'},
+{id:7,n:'Rock Paper Scissors'},{id:8,n:'Odd One Out'},
+{id:9,n:'Typing'},{id:10,n:'Quiz'}
+];
+var scores={},highs={};
+GAMES.forEach(function(g){
+  scores[g.id]=0;
+  highs[g.id]=parseInt(localStorage.getItem('cc_high_'+g.id)||'0');
+});
+var curGame=0,curQNo=0,gameData={},answered=false;
+
+function makeBtn(text,fn){
+  var b=el('button',text,'btn-p m-1');
+  b.onclick=fn;return b;
+}
+function makeInput(type){
+  var i=document.createElement('input');
+  i.id='gInp';i.className='inp';if(type)i.type=type;
+  return i;
+}
+function renderHub(){
+  var box=$('gamesHub');box.textContent='';
+  GAMES.forEach(function(g){
+    var col=el('div','','col-md-4');
+    var card=el('div','','card2');
+    card.appendChild(el('h4',g.n));
+    card.appendChild(el('div','High: '+highs[g.id]+' | Score: '+scores[g.id]));
+    var b=makeBtn('Play',function(){openGame(g.id);});
+    b.className='btn-p w-100 mt-2';
+    card.appendChild(b);col.appendChild(card);box.appendChild(col);
+  });
+}
+renderHub();
+function openGame(id){
+  curGame=id;curQNo=0;scores[id]=0;answered=false;
+  $('gameTitle').textContent=GAMES.find(function(g){return g.id===id;}).n;
+  $('gameArea').textContent='Press Start';
+  $('gameControls').textContent='';$('gameMsg').textContent='';
+  updateGameUI();showPage('gamedetail');
+}
+function updateGameUI(){
+  $('curScore').textContent=scores[curGame]||0;
+  $('curHigh').textContent=highs[curGame]||0;
+  $('curQ').textContent=curQNo;
+  var t=0;Object.values(scores).forEach(function(v){t+=v;});
+  $('totalScore').textContent=t;$('statGame').textContent=t;
+}
+function addScore(p){
+  scores[curGame]+=p;
+  if(scores[curGame]>highs[curGame]){
+    highs[curGame]=scores[curGame];
+    localStorage.setItem('cc_high_'+curGame,highs[curGame]);
+    showSparkle();toast('New High Score '+highs[curGame]);
+  }
+  updateGameUI();renderHub();
+}
+function showSparkle(){
+  var s=$('spark');s.style.display='block';s.textContent='';
+  for(var i=0;i<80;i++){
+    var d=document.createElement('div');
+    d.className='spark';d.style.left=(Math.random()*100)+'%';
+    d.style.background=['#ff0','#f0f','#0ff','#fff'][i%4];
+    s.appendChild(d);
+  }
+  setTimeout(function(){s.style.display='none';},6000);
+}
+function gameOver(m){
+  $('blast').style.display='grid';
+  $('gameMsg').textContent='OUT! '+m;
+  setTimeout(function(){$('blast').style.display='none';},5000);
+  scores[curGame]=0;updateGameUI();
+}
+function resetCurrentGame(){
+  scores[curGame]=0;curQNo=0;answered=false;
+  $('gameArea').textContent='Press Start';
+  $('gameControls').textContent='';updateGameUI();
+}
+function clearAll(){
+  GAMES.forEach(function(g){
+    scores[g.id]=0;highs[g.id]=0;
+    localStorage.removeItem('cc_high_'+g.id);
+  });
+  renderHub();updateGameUI();
+}
+function genWord(){
+  var w=['LEARN','DREAM','BRAVE','FRIEND','SCHOOL','MUSIC','FUTURE','HAPPY','PLANET','SPARKLE'];
+  return w[Math.floor(Math.random()*w.length)];
+}
+function startCurrentGame(){
+  answered=false;curQNo++;updateGameUI();
+  $('gameMsg').textContent='';
+  var a=$('gameArea'),c=$('gameControls');
+  a.style.background='';c.textContent='';
+  if(curGame===1){
+    var pat=[],len=3+Math.min(5,Math.floor(curQNo/2));
+    for(var i=0;i<len;i++)pat.push(Math.floor(Math.random()*9));
+    gameData={pat:pat,idx:0};
+    var em=['Red','Blue','Green','Yellow','Purple','Pink','Orange','Water','White'];
+    a.textContent=pat.map(function(x){return em[x];}).join(' - ');
+    em.forEach(function(e,idx){
+      c.appendChild(makeBtn(e,function(){patClick(idx);}));
+    });
+  }else if(curGame===2){
+    a.textContent='Wait for GREEN';a.style.background='#ffcc00';gameData.go=0;
+    setTimeout(function(){
+      if(!answered){a.textContent='TAP NOW';a.style.background='#00cc66';gameData.go=Date.now();}
+    },1000+Math.random()*2000);
+    c.appendChild(makeBtn('TAP',reactTap));
+  }else if(curGame===3){
+    gameData.w=genWord();
+    a.textContent=gameData.w.split('').sort(function(){return Math.random()-.5;}).join(' ');
+    c.appendChild(makeInput());c.appendChild(makeBtn('Check',checkWordGame));
+  }else if(curGame===4){
+    var x=10+Math.floor(Math.random()*90),y=10+Math.floor(Math.random()*90);
+    var op=['+','-','x'][Math.floor(Math.random()*3)];
+    gameData.ans=op==='+'?x+y:op==='-'?x-y:x*y;
+    a.textContent=x+' '+op+' '+y+' = ?';
+    c.appendChild(makeInput('number'));c.appendChild(makeBtn('Check',checkMathGame));
+  }else if(curGame===5){
+    var cols=['RED','BLUE','GREEN','PURPLE','ORANGE'];
+    gameData.col=cols[Math.floor(Math.random()*5)];
+    a.textContent=cols[Math.floor(Math.random()*5)];
+    a.style.color=gameData.col;a.style.fontSize='36px';
+    cols.forEach(function(col){
+      c.appendChild(makeBtn(col,function(){colorCheck(col);}));
+    });
+  }else if(curGame===6){
+    gameData.num=1+Math.floor(Math.random()*100);
+    a.textContent='1 to 100 guess pannu';
+    c.appendChild(makeInput('number'));c.appendChild(makeBtn('Guess',checkGuessGame));
+  }else if(curGame===7){
+    a.textContent='Choose one';
+    ['Rock','Paper','Scissors'].forEach(function(x){
+      c.appendChild(makeBtn(x,function(){rpsPlay(x);}));
+    });
+  }else if(curGame===8){
+    gameData.odd=Math.random()<.5?
+      {q:'Apple, Banana, Mango, Carrot',a:'CARROT'}:
+      {q:'Red, Blue, Green, Happy',a:'HAPPY'};
+    a.textContent=gameData.odd.q;
+    c.appendChild(makeInput());c.appendChild(makeBtn('Check',checkOddGame));
+  }else if(curGame===9){
+    gameData.w=genWord();a.textContent=gameData.w;
+    c.appendChild(makeInput());c.appendChild(makeBtn('Check',checkTypeGame));
+  }else{
+    var x2=1+Math.floor(Math.random()*50),y2=1+Math.floor(Math.random()*50);
+    var ans=x2+y2,opts=[ans,ans+1,ans-1,ans+5].sort(function(){return Math.random()-.5;});
+    gameData.quiz={o:opts,a:opts.indexOf(ans)};
+    a.textContent=x2+' + '+y2+' = ?';
+    opts.forEach(function(o,idx){
+      var b=makeBtn(String(o),function(){checkQuizGame(idx);});
+      b.className='btn-p w-100 mt-1';c.appendChild(b);
+    });
+  }
+}
+function correct(pts){addScore(pts);$('gameMsg').textContent='Correct +'+pts;}
+function patClick(n){
+  if(answered)return;
+  if(gameData.pat[gameData.idx]!==n){answered=true;gameOver('Wrong pattern');}
+  else if(++gameData.idx>=gameData.pat.length){answered=true;correct(20);}
+}
+function reactTap(){
+  if(answered)return;answered=true;
+  if(!gameData.go)return gameOver('Too early');
+  var ms=Date.now()-gameData.go;
+  $('gameArea').textContent=ms+' ms';
+  if(ms<600)correct(10);
+}
+function checkWordGame(){
+  if(answered)return;answered=true;
+  if($('gInp').value.trim().toUpperCase()===gameData.w)correct(10);
+  else gameOver(gameData.w);
+}
+function checkMathGame(){
+  if(answered)return;answered=true;
+  if(parseInt($('gInp').value)===gameData.ans)correct(10);
+  else gameOver(String(gameData.ans));
+}
+function colorCheck(x){
+  if(answered)return;answered=true;
+  if(x===gameData.col)correct(10);else gameOver(gameData.col);
+}
+function checkGuessGame(){
+  if(answered)return;
+  var v=parseInt($('gInp').value);
+  if(v===gameData.num){answered=true;correct(20);}
+  else $('gameMsg').textContent=v<gameData.num?'Too LOW':'Too HIGH';
+}
+function rpsPlay(u){
+  if(answered)return;answered=true;
+  var c=['Rock','Paper','Scissors'][Math.floor(Math.random()*3)];
+  if(u===c)$('gameMsg').textContent='Draw - '+c;
+  else if((u==='Rock'&&c==='Scissors')||(u==='Paper'&&c==='Rock')||(u==='Scissors'&&c==='Paper'))correct(10);
+  else gameOver(c);
+}
+function checkOddGame(){
+  if(answered)return;answered=true;
+  if($('gInp').value.trim().toUpperCase()===gameData.odd.a)correct(10);
+  else gameOver(gameData.odd.a);
+}
+function checkTypeGame(){
+  if(answered)return;answered=true;
+  if($('gInp').value.trim().toUpperCase()===gameData.w)correct(10);
+  else gameOver(gameData.w);
+}
+function checkQuizGame(i){
+  if(answered)return;answered=true;
+  if(i===gameData.quiz.a)correct(10);
+  else gameOver(String(gameData.quiz.o[gameData.quiz.a]));
+}
+
+/* MOCK INTERVIEW */
+var interQs=[],interIdx=0,interScore=0,interName='Student',interRole='';
+var interMode=null,interAnswers=[],mediaStream=null,mediaRecorder=null;
+var recordedChunks=[],phoneWarn=0,phoneModel=null,timerInt=null,phoneInt=null;
+var interviewActive=false,interAnswered=false,startTime=0;
+
+$('interResume').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){$('interResumeText').value=String(r.result).slice(0,3000);};
+  r.readAsText(f);
+});
+function askMedia(){
+  navigator.mediaDevices.getUserMedia({video:true,audio:true})
+  .then(function(s){
+    mediaStream=s;$('myVideo').srcObject=s;$('examVideo').srcObject=s;
+    toast('Camera and Mic ready');
+  })
+  .catch(function(){toast('Permission denied');});
+}
+function prepareInterview(){
+  if(!$('interJD').value.trim())return toast('JD kodu');
+  if(!mediaStream)return toast('Camera allow pannu');
+  interName=$('interName').value||'Student';
+  interRole=$('interJD').value.slice(0,80);
+  var first=Math.random()<.8?
+    'Hi '+interName+', Tell me about yourself.':
+    'Hi '+interName+', What is your name and where are you from?';
+  interQs=[first,'Why '+interRole+'?','Best project?','Strength?',
+    'Weakness?','Team work?','Handle pressure?','Skills?',
+    'Challenge?','Future goal?','Why select you?','Any questions?'];
+  interIdx=0;interScore=0;interAnswers=[];phoneWarn=0;
+  $('interQTotal').textContent=interQs.length;
+  $('interPrep').textContent='Ready '+interName;
+  $('knowledgeBtnBox').style.display='block';
+}
+function startKnowledgeCheck(){
+  $('examScreen').style.display='block';
+  if($('examScreen').requestFullscreen)$('examScreen').requestFullscreen().catch(function(){});
+  interviewActive=true;startTime=Date.now();recordedChunks=[];
+  try{
+    mediaRecorder=new MediaRecorder(mediaStream);
+    mediaRecorder.ondataavailable=function(e){if(e.data.size)recordedChunks.push(e.data);};
+    mediaRecorder.start(1000);
+  }catch(e){}
+  timerInt=setInterval(function(){
+    var s=Math.floor((Date.now()-startTime)/1000);
+    $('examTimer').textContent=
+      String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  },1000);
+  if(window.cocoSsd){
+    cocoSsd.load().then(function(m){
+      phoneModel=m;$('phoneStatus').textContent='Phone AI Active';
+    }).catch(function(){});
+  }
+  phoneInt=setInterval(checkPhone,2500);
+  showInterQ();
+}
+function checkPhone(){
+  if(!interviewActive||!phoneModel||$('examVideo').readyState<2)return;
+  phoneModel.detect($('examVideo')).then(function(p){
+    var found=p.find(function(x){return x.class==='cell phone'&&x.score>.45;});
+    if(found){
+      phoneWarn++;
+      if(phoneWarn===1){
+        $('phoneWarn').style.display='block';
+        setTimeout(function(){$('phoneWarn').style.display='none';},5000);
+      }else finishInterview(true);
+    }else $('phoneStatus').textContent='No Phone';
+  }).catch(function(){});
+}
+document.addEventListener('fullscreenchange',function(){
+  if(interviewActive&&!document.fullscreenElement)finishInterview(true);
+});
+document.addEventListener('visibilitychange',function(){
+  if(interviewActive&&document.hidden)finishInterview(true);
+});
+function setAnswerMode(m){
+  interMode=m;$('interAns').disabled=false;
+  $('micBtn').style.display=m==='speak'?'block':'none';
+  $('modeMsg').textContent='Selected: '+m;
+}
+function startListening(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return toast('Chrome use pannu');
+  var r=new SR();r.lang='en-IN';
+  r.onresult=function(e){$('interAns').value+=' '+e.results[0][0].transcript;};
+  r.start();
+}
+function showInterQ(){
+  interAnswered=false;
+  $('interQ').textContent=interQs[interIdx];
+  $('interQNo').textContent=interIdx+1;
+  $('interScore').textContent=interScore;
+  $('interAns').value='';$('interAns').disabled=true;
+  $('micBtn').style.display='none';interMode=null;
+  document.querySelectorAll('input[name=ansMode]').forEach(function(r){r.checked=false;});
+}
+function nextInterviewQ(){
+  if(interAnswered)return;
+  if(!interMode)return toast('TYPE or SPEAK select pannu');
+  var a=$('interAns').value.trim();
+  if(a.length<10)return toast('Detail-a sollu');
+  interAnswered=true;
+  interAnswers.push({q:interQs[interIdx],a:a,mode:interMode});
+  interScore+=a.length>80?20:a.length>40?15:10;
+  interIdx++;
+  if(interIdx>=interQs.length)finishInterview(false);
+  else showInterQ();
+}
+function submitInterview(){
+  if(!interAnswered&&$('interAns').value.trim().length>=10){
+    interAnswers.push({q:interQs[interIdx],a:$('interAns').value,mode:interMode||'type'});
+    interScore+=10;
+  }
+  finishInterview(false);
+}
+function finishInterview(cheated){
+  if(!interviewActive)return;
+  interviewActive=false;
+  clearInterval(timerInt);clearInterval(phoneInt);
+  try{mediaRecorder.stop();}catch(e){}
+  $('examScreen').style.display='none';
+  if(document.fullscreenElement)document.exitFullscreen().catch(function(){});
+  setTimeout(function(){
+    var total=interQs.length*20;
+    var pct=Math.round(interScore/total*100);
+    var id='vid_'+Date.now();
+    try{
+      var b=new Blob(recordedChunks,{type:'video/webm'});
+      if(b.size)saveVideo(id,b);
+    }catch(e){}
+    var v=JSON.parse(localStorage.getItem('cc_videos')||'[]');
+    v.unshift({id:id,name:interName,role:interRole,pct:pct,
+      date:new Date().toLocaleString(),answers:interAnswers});
+    localStorage.setItem('cc_videos',JSON.stringify(v.slice(0,20)));
+    var box=$('certBox');box.textContent='';
+    var cert=el('div','','card2');
+    cert.appendChild(el('h2','Certificate - '+interName));
+    cert.appendChild(el('p',interRole));
+    cert.appendChild(el('b',interScore+'/'+total+' ('+pct+'%)'));
+    box.appendChild(cert);
+    addHistory('Mock Interview',interRole,pct);
+    renderHistory();
+  },600);
+}
+function openDB(){
+  return new Promise(function(res,rej){
+    var r=indexedDB.open('CareerCraftDB',1);
+    r.onupgradeneeded=function(){r.result.createObjectStore('videos',{keyPath:'id'});};
+    r.onsuccess=function(){res(r.result);};
+    r.onerror=rej;
+  });
+}
+function saveVideo(id,blob){
+  openDB().then(function(db){
+    var tx=db.transaction('videos','readwrite');
+    tx.objectStore('videos').put({id:id,blob:blob});
+  });
+}
+function loadVideo(id){
+  openDB().then(function(db){
+    var q=db.transaction('videos').objectStore('videos').get(id);
+    q.onsuccess=function(){
+      if(q.result)$('vid_'+id).src=URL.createObjectURL(q.result.blob);
+      else toast('Video illa');
+    };
+  });
+}
+function renderVideoHistory(){
+  var v=JSON.parse(localStorage.getItem('cc_videos')||'[]');
+  var box=$('videoHistory');box.textContent='';
+  if(!v.length){box.textContent='Innum video illa.';return;}
+  v.forEach(function(x){
+    var d=el('div','','card2 mt-2');
+    d.appendChild(el('b',x.name+' - '+x.role+' - '+x.pct+'%'));
+    var vid=document.createElement('video');
+    vid.id='vid_'+x.id;vid.controls=true;
+    vid.style.width='100%';vid.style.background='#000';
+    d.appendChild(vid);
+    d.appendChild(makeBtn('Load Video',function(){loadVideo(x.id);}));
+    x.answers.forEach(function(a,i){
+      d.appendChild(el('div','Q'+(i+1)+' '+a.q+' : '+a.a,'card2 mt-1'));
+    });
+    box.appendChild(d);
+  });
+}
+/* DRAWING - 10 VARIETIES, UNDO, REDO, ERASER, RECOLOUR */
+var canvas=$('artCanvas'),ctx=canvas.getContext('2d');
+var drawing=false,lastX=0,lastY=0,canvasReady=false,eraser=false;
+var strokes=[],currentStroke=null,undoStack=[],redoStack=[];
+
+function initCanvas(){
+  canvas.width=canvas.offsetWidth;
+  canvas.height=Math.floor(window.innerHeight*0.80);
+  canvasReady=true;
+  redrawAll();
+}
+function getPos(e){
+  var r=canvas.getBoundingClientRect();
+  var t=e.touches?e.touches[0]:e;
+  return {
+    x:(t.clientX-r.left)*canvas.width/r.width,
+    y:(t.clientY-r.top)*canvas.height/r.height
+  };
+}
+function saveUndo(){
+  undoStack.push(JSON.stringify(strokes));
+  if(undoStack.length>60)undoStack.shift();
+  redoStack=[];
+}
+function undoArt(){
+  if(!undoStack.length)return toast('Undo illa');
+  redoStack.push(JSON.stringify(strokes));
+  strokes=JSON.parse(undoStack.pop());
+  redrawAll();
+}
+function redoArt(){
+  if(!redoStack.length)return toast('Redo illa');
+  undoStack.push(JSON.stringify(strokes));
+  strokes=JSON.parse(redoStack.pop());
+  redrawAll();
+}
+function toggleEraser(){
+  eraser=!eraser;
+  $('eraserBtn').style.background=eraser?'#ef4444':'#2a2a4a';
+  $('eraserBtn').textContent=eraser?'Eraser ON':'Eraser';
+}
+function recolorAll(){
+  if(!strokes.length)return toast('First draw pannu');
+  saveUndo();
+  strokes.forEach(function(s){
+    if(!s.erase)s.color=$('artColor').value;
+  });
+  redrawAll();
+  toast('Colour maathiyaachu, thirumba draw panna thevai illa');
+}
+function drawSegment(x,y,px,py,color,size,erase,style){
+  ctx.strokeStyle=erase?'#0a0a12':color;
+  ctx.lineWidth=erase?size*4:size;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  var symMap={mirror2:2,mirror4:4,mirror6:6,mirror8:8,mirror12:12,kaleido:16};
+  var sym=symMap[style]||1;
+  if(sym===1){
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
+    return;
+  }
+  var cx=canvas.width/2,cy=canvas.height/2;
+  for(var i=0;i<sym;i++){
+    var a=i*2*Math.PI/sym;
+    function rot(X,Y){
+      return [
+        cx+(X-cx)*Math.cos(a)-(Y-cy)*Math.sin(a),
+        cy+(X-cx)*Math.sin(a)+(Y-cy)*Math.cos(a)
+      ];
+    }
+    var p1=rot(px,py),p2=rot(x,y);
+    ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke();
+    if(style==='kaleido'){
+      var f1=rot(cx-(px-cx),py),f2=rot(cx-(x-cx),y);
+      ctx.beginPath();ctx.moveTo(f1[0],f1[1]);ctx.lineTo(f2[0],f2[1]);ctx.stroke();
+    }
+  }
+}
+function redrawAll(){
+  ctx.fillStyle='#0a0a12';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  strokes.forEach(function(s){
+    for(var i=1;i<s.points.length;i++){
+      drawSegment(
+        s.points[i].x,s.points[i].y,
+        s.points[i-1].x,s.points[i-1].y,
+        s.color,s.size,s.erase,s.style
+      );
+    }
+  });
+}
+function startDraw(e){
+  if(!canvasReady)initCanvas();
+  saveUndo();drawing=true;
+  var p=getPos(e);lastX=p.x;lastY=p.y;
+  currentStroke={
+    color:$('artColor').value,
+    size:parseInt($('artSize').value),
+    erase:eraser,
+    style:$('artStyle').value,
+    points:[p]
+  };
+  strokes.push(currentStroke);
+}
+function moveDraw(e){
+  if(!drawing)return;
+  e.preventDefault();
+  var p=getPos(e);
+  currentStroke.points.push(p);
+  drawSegment(p.x,p.y,lastX,lastY,
+    currentStroke.color,currentStroke.size,
+    currentStroke.erase,currentStroke.style);
+  lastX=p.x;lastY=p.y;
+}
+canvas.addEventListener('mousedown',startDraw);
+canvas.addEventListener('mousemove',moveDraw);
+canvas.addEventListener('touchstart',startDraw,{passive:false});
+canvas.addEventListener('touchmove',moveDraw,{passive:false});
+window.addEventListener('mouseup',function(){drawing=false;});
+window.addEventListener('touchend',function(){drawing=false;});
+
+function drawPattern(){
+  if(!canvasReady){initCanvas();return;}
+  var s=$('artStyle').value;
+  if(['rangoli','mandala','flower'].indexOf(s)<0){
+    toast(s+' ready, draw pannu!');
+    return;
+  }
+  saveUndo();
+  var cx=canvas.width/2,cy=canvas.height/2,pts=[];
+  var maxR=Math.min(cx,cy);
+  for(var r=25;r<maxR;r+=28){
+    for(var a=0;a<=Math.PI*2;a+=0.08){
+      var rr=r;
+      if(s==='flower')rr=r+Math.sin(a*8)*18;
+      if(s==='mandala')rr=r+Math.sin(a*12)*10;
+      pts.push({x:cx+Math.cos(a)*rr,y:cy+Math.sin(a)*rr});
+    }
+    pts.push(pts[0]);
+  }
+  strokes.push({
+    color:$('artColor').value,
+    size:parseInt($('artSize').value),
+    erase:false,style:'single',points:pts
+  });
+  redrawAll();
+  toast('Pattern ready, colour-um maathalaam');
+}
+function clearCanvas(){
+  saveUndo();strokes=[];redrawAll();
+}
+function downloadArt(){
+  var a=document.createElement('a');
+  a.href=canvas.toDataURL();
+  a.download='CareerCraft-Art.png';
+  a.click();
+}
+
+/* SKY SHOT FIREWORKS */
+var fireCanvas=$('fireCanvas'),fctx=fireCanvas.getContext('2d');
+var particles=[],fireAnim=null,fireSound=true,audioCtx=null;
+
+function openFireworks(){
+  $('fireBox').style.display='block';
+  fireCanvas.width=window.innerWidth;
+  fireCanvas.height=window.innerHeight;
+  fctx.fillStyle='#000';
+  fctx.fillRect(0,0,fireCanvas.width,fireCanvas.height);
+  if(!fireAnim)fireLoop();
+  for(var i=0;i<3;i++){
+    (function(n){
+      setTimeout(function(){
+        launchShot(
+          window.innerWidth*(0.25+Math.random()*0.5),
+          window.innerHeight*(0.25+Math.random()*0.35)
+        );
+      },n*350);
+    })(i);
+  }
+}
+function closeFireworks(e){
+  e.stopPropagation();
+  $('fireBox').style.display='none';
+  cancelAnimationFrame(fireAnim);
+  fireAnim=null;particles=[];
+}
+function toggleFireSound(e){
+  e.stopPropagation();
+  fireSound=!fireSound;
+  $('soundBtn').textContent=fireSound?'Sound ON':'Sound OFF';
+}
+function popSound(){
+  if(!fireSound)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.frequency.setValueAtTime(160+Math.random()*240,audioCtx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(40,audioCtx.currentTime+0.35);
+    g.gain.setValueAtTime(0.25,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.4);
+    o.connect(g);g.connect(audioCtx.destination);
+    o.start();o.stop(audioCtx.currentTime+0.4);
+  }catch(e){}
+}
+function launchShot(x,y){
+  popSound();
+  var base=Math.floor(Math.random()*360);
+  var shape=Math.floor(Math.random()*6);
+  var count=70+Math.floor(Math.random()*130);
+  var power=3+Math.random()*6;
+  for(var i=0;i<count;i++){
+    var angle=(i/count)*Math.PI*2+Math.random()*0.15;
+    var speed=power*(0.35+Math.random()*0.85);
+    if(shape===1)speed=power;
+    if(shape===3)speed=power*(i%2?0.45:1);
+    if(shape===4)speed=power*(0.3+Math.random()*0.5);
+    var hue=(base+Math.floor(Math.random()*90)-45+360)%360;
+    if(Math.random()<0.18)hue=(base+180)%360;
+    particles.push({
+      x:x,y:y,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed,
+      life:55+Math.random()*55,maxLife:110,
+      hue:hue,size:1.5+Math.random()*3,
+      gravity:shape===4?0.075:0.035,
+      sparkle:Math.random()<0.35
+    });
+  }
+  if(shape===5){
+    setTimeout(function(){
+      launchShot(x+Math.random()*160-80,y+Math.random()*100-50);
+    },180);
+  }
+}
+fireCanvas.addEventListener('click',function(e){
+  launchShot(e.clientX,e.clientY);
+});
+fireCanvas.addEventListener('touchstart',function(e){
+  e.preventDefault();
+  for(var i=0;i<e.changedTouches.length;i++){
+    launchShot(e.changedTouches[i].clientX,e.changedTouches[i].clientY);
+  }
+},{passive:false});
+
+function fireLoop(){
+  fctx.fillStyle='rgba(0,0,0,0.18)';
+  fctx.fillRect(0,0,fireCanvas.width,fireCanvas.height);
+  particles=particles.filter(function(p){return p.life>0;});
+  particles.forEach(function(p){
+    p.x+=p.vx;p.y+=p.vy;
+    p.vy+=p.gravity;p.vx*=0.985;p.life--;
+    var alpha=Math.max(p.life/p.maxLife,0);
+    if(p.sparkle&&Math.random()<0.4)alpha*=0.25;
+    fctx.beginPath();
+    fctx.fillStyle='hsla('+p.hue+',100%,65%,'+alpha+')';
+    fctx.shadowBlur=12;
+    fctx.shadowColor='hsl('+p.hue+',100%,65%)';
+    fctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    fctx.fill();
+  });
+  fctx.shadowBlur=0;
+  fireAnim=requestAnimationFrame(fireLoop);
+}
+
+updateGameUI();
+renderHistory();
+renderVideoHistory();
+
+/* SHARE LINK OPEN PANNA PORTFOLIO MATTUM */
+(function(){
+  if(location.hash.indexOf('#portfolio=')!==0)return;
+  try{
+    var enc=location.hash.slice(11).replace(/-/g,'+').replace(/_/g,'/');
+    while(enc.length%4)enc+='=';
+    var d=JSON.parse(decodeURIComponent(escape(atob(enc))));
+    document.body.textContent='';
+    document.body.style.background='#08080f';
+    var wrap=el('div','','');
+    wrap.style.maxWidth='800px';
+    wrap.style.margin='30px auto';
+    wrap.style.padding='20px';
+    var card=el('div','','card2');
+    card.appendChild(el('h1',d.n));
+    card.appendChild(el('h3',d.h||''));
+    card.appendChild(el('p',d.a||''));
+    card.appendChild(el('h4','SKILLS'));
+    var sk=el('div');
+    (d.s||'').split(',').filter(Boolean).forEach(function(x){
+      sk.appendChild(el('span',x.trim(),'tag'));
+    });
+    card.appendChild(sk);
+    card.appendChild(el('h4','PROJECTS'));
+    (d.p||[]).forEach(function(x){
+      card.appendChild(el('p','- '+x));
+    });
+    card.appendChild(el('p','Email: '+(d.e||'Lets connect')));
+    wrap.appendChild(card);
+    wrap.appendChild(el('p','Made with CareerCraft'));
+    document.body.appendChild(wrap);
+  }catch(e){
+    document.body.textContent='Broken link';
+  }
+})();
+</script>
+</body>
+</html>
